@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LinkUp Org — Биржа аудитории</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: #0a0a0f;
+            color: #ffffff;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #e94560;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .header h1 span {
+            color: #e94560;
+        }
+        .header .org-badge {
+            display: inline-block;
+            background: #e94560;
+            color: white;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+        }
+        .notification-btn {
+            background: none;
+            border: none;
+            color: #8888aa;
+            font-size: 20px;
+            cursor: pointer;
+            position: relative;
+            transition: 0.2s;
+        }
+        .notification-btn:hover {
+            color: #e94560;
+        }
+        .notification-badge {
+            position: absolute;
+            top: -6px;
+            right: -8px;
+            background: #e94560;
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .notification-badge.show {
+            display: flex;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 12px;
+        }
+
+        /* ===== УВЕДОМЛЕНИЯ (выпадашка) ===== */
+        .notif-dropdown {
+            display: none;
+            position: absolute;
+            top: 56px;
+            right: 0;
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            border-radius: 12px;
+            width: 320px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 8px 0;
+            z-index: 200;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+        }
+        .notif-dropdown.show {
+            display: block;
+        }
+        .notif-item {
+            padding: 10px 14px;
+            border-bottom: 1px solid #1a1a2e;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 13px;
+        }
+        .notif-item:hover {
+            background: #2a2a4a;
+        }
+        .notif-item .notif-time {
+            color: #666;
+            font-size: 11px;
+        }
+        .notif-item.unread {
+            border-left: 3px solid #e94560;
+        }
+        .notif-empty {
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* ===== АВТОРИЗАЦИЯ ===== */
+        .auth-section {
+            background: #1a1a2e;
+            border-radius: 16px;
+            padding: 30px 24px;
+            text-align: center;
+            margin-top: 30px;
+            border: 1px solid #2a2a4a;
+        }
+        .auth-section .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+        .auth-section h3 {
+            margin-bottom: 6px;
+        }
+        .auth-section .sub {
+            color: #8888aa;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+        .auth-section input {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid #2a2a4a;
+            background: #0a0a0f;
+            color: white;
+            margin-bottom: 12px;
+            font-size: 16px;
+            transition: 0.2s;
+        }
+        .auth-section input:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+        .auth-section button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 100%;
+        }
+        .auth-section button:hover {
+            background: #ff6b81;
+        }
+        .auth-status {
+            margin-top: 12px;
+            font-size: 14px;
+            color: #e94560;
+            min-height: 24px;
+        }
+
+        /* ===== ПРОФИЛЬНАЯ ПАНЕЛЬ ===== */
+        .profile-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            background: #1a1a2e;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #2a2a4a;
+        }
+        .profile-bar .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e94560;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+            color: white;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .profile-bar .avatar:hover {
+            transform: scale(1.05);
+        }
+        .profile-bar .info {
+            flex: 1;
+        }
+        .profile-bar .info .name {
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .profile-bar .info .name:hover {
+            color: #e94560;
+        }
+        .profile-bar .info .karma {
+            font-size: 11px;
+            color: #88aaff;
+        }
+        .profile-bar .balance {
+            color: #4ecdc4;
+            font-weight: 700;
+            font-size: 13px;
+        }
+        .logout-btn {
+            background: #2a2a4a;
+            border: none;
+            color: #8888aa;
+            padding: 5px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: 0.2s;
+        }
+        .logout-btn:hover {
+            background: #e94560;
+            color: white;
+        }
+
+        /* ===== ПОИСК ===== */
+        .search-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .search-bar input {
+            flex: 1;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid #2a2a4a;
+            background: #0a0a0f;
+            color: white;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+        .search-bar input:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+        .search-bar button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .search-bar button:hover {
+            background: #ff6b81;
+        }
+
+        /* ===== ТАБЫ ===== */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 8px 14px;
+            text-align: center;
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 600;
+            color: #8888aa;
+            font-size: 13px;
+        }
+        .tab:hover {
+            border-color: #e94560;
+        }
+        .tab.active {
+            background: #e94560;
+            color: white;
+            border-color: #e94560;
+        }
+
+        /* ===== КАРТОЧКА ПОСТА ===== */
+        .post-card {
+            background: #1a1a2e;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid #2a2a4a;
+            transition: transform 0.2s;
+        }
+        .post-card:active {
+            transform: scale(0.98);
+        }
+
+        .post-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .post-header .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #e94560;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            color: white;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .post-header .avatar:hover {
+            transform: scale(1.05);
+        }
+        .post-header .avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .post-user {
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .post-user:hover {
+            color: #e94560;
+        }
+        .post-user small {
+            color: #8888aa;
+            font-weight: 400;
+            font-size: 10px;
+        }
+        .post-actions-top {
+            margin-left: auto;
+            display: flex;
+            gap: 6px;
+        }
+        .post-actions-top button {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 2px 6px;
+            border-radius: 6px;
+            transition: 0.2s;
+        }
+        .post-actions-top button:hover {
+            background: #2a2a4a;
+            color: #e94560;
+        }
+
+        .post-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 4px 0;
+        }
+        .post-desc {
+            color: #bbbbdd;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+
+        .post-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-bottom: 8px;
+        }
+        .tag {
+            background: #2a2a4a;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 10px;
+            color: #88aaff;
+        }
+
+        .post-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #2a2a4a;
+            padding-top: 8px;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .post-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .btn-like, .btn-comment-toggle, .btn-follow {
+            background: none;
+            border: none;
+            color: #8888aa;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+        .btn-like:hover, .btn-comment-toggle:hover, .btn-follow:hover {
+            background: #2a2a4a;
+            color: #e94560;
+        }
+        .btn-like.liked {
+            color: #e94560;
+        }
+        .btn-follow.following {
+            color: #4ecdc4;
+        }
+
+        .btn-contact {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 11px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-contact:hover {
+            background: #ff6b81;
+            transform: scale(1.02);
+        }
+        .btn-deal {
+            background: #4ecdc4;
+            color: #0a0a0f;
+            border: none;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 11px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-deal:hover {
+            background: #6ee0d6;
+            transform: scale(1.02);
+        }
+
+        /* ===== КОММЕНТАРИИ ===== */
+        .comments-section {
+            margin-top: 10px;
+            border-top: 1px solid #2a2a4a;
+            padding-top: 10px;
+        }
+        .comments-list {
+            margin-bottom: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .comment-item {
+            display: flex;
+            gap: 8px;
+            padding: 4px 0;
+            border-bottom: 1px solid #1a1a2e;
+        }
+        .comment-item .avatar.small {
+            width: 24px;
+            height: 24px;
+            font-size: 10px;
+            flex-shrink: 0;
+        }
+        .comment-content {
+            flex: 1;
+        }
+        .comment-author {
+            font-weight: 600;
+            font-size: 11px;
+            color: #88aaff;
+            cursor: pointer;
+        }
+        .comment-text {
+            font-size: 12px;
+            color: #ddd;
+            margin-top: 1px;
+        }
+        .comment-time {
+            font-size: 9px;
+            color: #666;
+            margin-left: 4px;
+        }
+        .comment-input-area {
+            display: flex;
+            gap: 6px;
+        }
+        .comment-input-area input {
+            flex: 1;
+            padding: 6px 10px;
+            border-radius: 20px;
+            border: 1px solid #2a2a4a;
+            background: #0a0a0f;
+            color: white;
+            font-size: 12px;
+        }
+        .comment-input-area input:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+        .comment-input-area button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .comment-input-area button:hover {
+            background: #ff6b81;
+        }
+
+        /* ===== БИРЖА ===== */
+        .deal-card {
+            background: #1a1a2e;
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            border: 1px solid #2a2a4a;
+        }
+        .deal-card .deal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        .deal-card .deal-price {
+            color: #4ecdc4;
+            font-weight: 700;
+            font-size: 18px;
+        }
+        .deal-card .deal-status {
+            font-size: 11px;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        .deal-card .deal-status.pending {
+            background: #f39c12;
+            color: #0a0a0f;
+        }
+        .deal-card .deal-status.accepted {
+            background: #3498db;
+            color: white;
+        }
+        .deal-card .deal-status.completed {
+            background: #4ecdc4;
+            color: #0a0a0f;
+        }
+        .deal-card .deal-status.cancelled {
+            background: #e94560;
+            color: white;
+        }
+        .deal-card .deal-desc {
+            color: #bbbbdd;
+            font-size: 13px;
+            margin: 4px 0;
+        }
+        .deal-card .deal-meta {
+            color: #666;
+            font-size: 11px;
+        }
+
+        /* ===== КНОПКА СОЗДАТЬ ===== */
+        .fab {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(233, 69, 96, 0.4);
+            transition: 0.3s;
+            z-index: 200;
+        }
+        .fab:hover {
+            transform: translateX(-50%) scale(1.05);
+            box-shadow: 0 8px 32px rgba(233, 69, 96, 0.6);
+        }
+
+        /* ===== МОДАЛКИ ===== */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: #1a1a2e;
+            border-radius: 20px;
+            padding: 20px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-content h2 {
+            margin-bottom: 14px;
+            color: #e94560;
+            font-size: 18px;
+        }
+        .modal-content input,
+        .modal-content textarea,
+        .modal-content select {
+            width: 100%;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            background: #0a0a0f;
+            border: 1px solid #2a2a4a;
+            border-radius: 10px;
+            color: white;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+        .modal-content input:focus,
+        .modal-content textarea:focus,
+        .modal-content select:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+        .modal-content textarea {
+            min-height: 60px;
+            resize: vertical;
+        }
+        .modal-content select option {
+            background: #1a1a2e;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .modal-actions button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 13px;
+        }
+        .btn-submit {
+            background: #e94560;
+            color: white;
+        }
+        .btn-submit:hover {
+            background: #ff6b81;
+        }
+        .btn-cancel {
+            background: #2a2a4a;
+            color: #8888aa;
+        }
+        .btn-cancel:hover {
+            background: #3a3a5a;
+        }
+
+        /* ===== ПРОФИЛЬ ===== */
+        .profile-page, .user-profile-view {
+            background: #1a1a2e;
+            border-radius: 14px;
+            padding: 20px;
+            border: 1px solid #2a2a4a;
+        }
+        .profile-page .big-avatar, .user-profile-view .big-avatar {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: #e94560;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 32px;
+            color: white;
+            margin: 0 auto 10px;
+            cursor: pointer;
+        }
+        .profile-page h2, .user-profile-view h2 {
+            text-align: center;
+            font-size: 18px;
+        }
+        .profile-page .bio, .user-profile-view .bio {
+            color: #8888aa;
+            text-align: center;
+            margin: 4px 0 10px;
+            font-size: 13px;
+        }
+        .profile-page .stat, .user-profile-view .stat {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+        .profile-page .stat-item, .user-profile-view .stat-item {
+            text-align: center;
+        }
+        .profile-page .stat-item .value, .user-profile-view .stat-item .value {
+            font-size: 16px;
+            font-weight: 700;
+            color: #4ecdc4;
+        }
+        .profile-page .stat-item .label, .user-profile-view .stat-item .label {
+            font-size: 10px;
+            color: #666;
+        }
+        .profile-page .messengers, .user-profile-view .messengers {
+            border-top: 1px solid #2a2a4a;
+            padding-top: 12px;
+            margin-top: 12px;
+        }
+        .profile-page .messengers h3, .user-profile-view .messengers h3 {
+            color: #88aaff;
+            margin-bottom: 4px;
+            font-size: 13px;
+        }
+        .profile-page .messengers span, .user-profile-view .messengers span {
+            color: #8888aa;
+            font-size: 12px;
+        }
+        .profile-page .edit-btn, .user-profile-view .contact-btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            background: #e94560;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: 0.2s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+        .profile-page .edit-btn:hover, .user-profile-view .contact-btn:hover {
+            background: #ff6b81;
+        }
+
+        .user-profile-view .user-posts {
+            margin-top: 12px;
+            border-top: 1px solid #2a2a4a;
+            padding-top: 12px;
+        }
+        .user-profile-view .user-posts h3 {
+            color: #88aaff;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .user-profile-view .user-post-item {
+            padding: 8px 10px;
+            background: #0a0a0f;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            border: 1px solid #1a1a2e;
+        }
+        .user-profile-view .user-post-item .title {
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .user-profile-view .user-post-item .desc {
+            color: #8888aa;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        .user-profile-view .user-post-item .meta {
+            color: #666;
+            font-size: 10px;
+            margin-top: 3px;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            color: #88aaff;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 0;
+            margin-bottom: 10px;
+            transition: 0.2s;
+        }
+        .back-btn:hover {
+            color: #e94560;
+        }
+
+        /* ===== ЗАГРУЗКА ===== */
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #8888aa;
+        }
+
+        /* ===== УВЕДОМЛЕНИЯ (тост) ===== */
+        .toast {
+            position: fixed;
+            top: 72px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1a2e;
+            border: 1px solid #4ecdc4;
+            padding: 8px 16px;
+            border-radius: 10px;
+            z-index: 9999;
+            display: none;
+            max-width: 90%;
+            text-align: center;
+            font-size: 13px;
+        }
+        .toast.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+        .toast.error {
+            border-color: #e94560;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        /* ===== ФУТЕР ===== */
+        .footer {
+            max-width: 600px;
+            margin: 20px auto 0;
+            padding: 16px 16px 30px;
+            border-top: 1px solid #1a1a2e;
+            text-align: center;
+        }
+        .footer .org-name {
+            color: #e94560;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+        .footer .org-tagline {
+            color: #8888aa;
+            font-size: 11px;
+            margin: 2px 0 8px;
+        }
+        .footer .links {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 8px 0;
+        }
+        .footer .links a {
+            color: #88aaff;
+            text-decoration: none;
+            font-size: 12px;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+        .footer .links a:hover {
+            color: #e94560;
+        }
+        .footer .copyright {
+            color: #444;
+            font-size: 10px;
+            margin-top: 8px;
+        }
+        .footer .copyright span {
+            color: #e94560;
+        }
+
+        /* ===== АДАПТИВ ===== */
+        @media (max-width: 480px) {
+            .container { padding: 8px; }
+            .post-card { padding: 12px; }
+            .header h1 { font-size: 17px; }
+            .notif-dropdown { width: 280px; right: 6px; }
+            .profile-bar { padding: 8px 10px; }
+            .profile-bar .avatar { width: 34px; height: 34px; font-size: 13px; }
+            .fab { padding: 10px 18px; font-size: 12px; bottom: 14px; }
+            .tabs .tab { font-size: 11px; padding: 6px 10px; }
+            .profile-page .stat, .user-profile-view .stat { gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== УВЕДОМЛЕНИЕ (тост) ===== -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== ШАПКА ===== -->
+<header class="header">
+    <div class="header-left">
+        <h1>Link<span>Up</span><span class="org-badge">ORG</span></h1>
+    </div>
+    <div class="header-right">
+        <button class="notification-btn" id="notifBtn" onclick="toggleNotifications()">
+            🔔
+            <span class="notification-badge" id="notifBadge">0</span>
+        </button>
+        <div class="notif-dropdown" id="notifDropdown">
+            <div class="notif-empty">Загрузка...</div>
+        </div>
+    </div>
+</header>
+
+<div class="container" id="app">
+
+    <!-- ===== АВТОРИЗАЦИЯ ===== -->
+    <div id="authBlock" class="auth-section">
+        <div class="icon">🚀</div>
+        <h3>Вход в LinkUp Org</h3>
+        <p class="sub">Введи свой email, чтобы начать</p>
+        <input type="email" id="emailInput" placeholder="Email">
+        <input type="password" id="passInput" placeholder="Пароль (минимум 6 символов)">
+        <button id="loginBtn">Войти / Зарегистрироваться</button>
+        <div class="auth-status" id="authStatus"></div>
+    </div>
+
+    <!-- ===== ОСНОВНОЙ ИНТЕРФЕЙС ===== -->
+    <div id="mainApp" style="display:none;">
+
+        <!-- Профиль -->
+        <div class="profile-bar" id="profileBar">
+            <div class="avatar" id="myAvatar" onclick="openProfileModal()">👤</div>
+            <div class="info">
+                <div class="name" id="myUsername" onclick="openProfileModal()">Загрузка...</div>
+                <div class="karma">⭐ <span id="myKarma">0</span> кармы</div>
+            </div>
+            <div class="balance">💰 <span id="myBalance">0</span></div>
+            <button class="logout-btn" id="logoutBtn">Выйти</button>
+        </div>
+
+        <!-- Поиск -->
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="🔍 Поиск по тегам, названию..." onkeydown="if(event.key==='Enter') searchPosts()">
+            <button onclick="searchPosts()">Найти</button>
+        </div>
+
+        <!-- Табы -->
+        <div class="tabs" id="tabsContainer">
+            <div class="tab active" id="tabFeed" onclick="switchTab('feed')">📡 Лента</div>
+            <div class="tab" id="tabDeals" onclick="switchTab('deals')">💼 Биржа</div>
+            <div class="tab" id="tabProfile" onclick="switchTab('profile')">👤 Профиль</div>
+            <div class="tab" onclick="openAboutModal()">ℹ️</div>
+        </div>
+
+        <!-- Лента -->
+        <div id="feed"><div class="loading">📡 Загрузка...</div></div>
+
+        <!-- Биржа -->
+        <div id="dealsPage" style="display:none;"><div class="loading">💼 Загрузка сделок...</div></div>
+
+        <!-- Профиль -->
+        <div id="profilePage" style="display:none;">
+            <div class="profile-page">
+                <div class="big-avatar" id="profileAvatar" onclick="openProfileModal()">👤</div>
+                <h2 id="profileName">Имя</h2>
+                <p class="bio" id="profileBio">Описание</p>
+                <div class="stat">
+                    <div class="stat-item"><div class="value" id="profileKarma">0</div><div class="label">⭐ Карма</div></div>
+                    <div class="stat-item"><div class="value" id="profileBalance">0</div><div class="label">💰 Монет</div></div>
+                    <div class="stat-item"><div class="value" id="profilePostsCount">0</div><div class="label">📝 Постов</div></div>
+                    <div class="stat-item"><div class="value" id="profileFollowers">0</div><div class="label">👥 Подписчики</div></div>
+                    <div class="stat-item"><div class="value" id="profileFollowing">0</div><div class="label">📌 Подписки</div></div>
+                </div>
+                <button class="edit-btn" onclick="openProfileModal()">✏️ Редактировать профиль</button>
+                <div class="messengers">
+                    <h3>📱 Мои мессенджеры</h3>
+                    <div id="profileMessengers">
+                        Telegram: <span id="profileTelegram">—</span><br>
+                        Discord: <span id="profileDiscord">—</span><br>
+                        VK: <span id="profileVK">—</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Просмотр чужого профиля -->
+        <div id="userProfileView" style="display:none;">
+            <button class="back-btn" onclick="closeUserProfile()">← Назад</button>
+            <div class="user-profile-view" id="userProfileContent"><div class="loading">Загрузка...</div></div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== КНОПКА СОЗДАТЬ ===== -->
+<button class="fab" id="openModalBtn">➕ Создать отсек</button>
+
+<!-- ===== МОДАЛКА СОЗДАНИЯ ПОСТА ===== -->
+<div class="modal" id="createModal">
+    <div class="modal-content">
+        <h2>🔥 Новый отсек</h2>
+        <input type="text" id="postTitle" placeholder="Заголовок">
+        <textarea id="postDesc" placeholder="Описание..."></textarea>
+        <input type="text" id="postTags" placeholder="Теги через запятую">
+        <input type="text" id="postLink" placeholder="Ссылка для связи">
+        <div class="modal-actions">
+            <button class="btn-cancel" id="closeModalBtn">Отмена</button>
+            <button class="btn-submit" id="submitPostBtn">Опубликовать</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== МОДАЛКА РЕДАКТИРОВАНИЯ ПОСТА ===== -->
+<div class="modal" id="editModal">
+    <div class="modal-content">
+        <h2>✏️ Редактировать пост</h2>
+        <input type="text" id="editPostTitle" placeholder="Заголовок">
+        <textarea id="editPostDesc" placeholder="Описание..."></textarea>
+        <input type="text" id="editPostTags" placeholder="Теги через запятую">
+        <input type="text" id="editPostLink" placeholder="Ссылка для связи">
+        <input type="hidden" id="editPostId">
+        <div class="modal-actions">
+            <button class="btn-cancel" id="closeEditModalBtn">Отмена</button>
+            <button class="btn-submit" id="saveEditPostBtn">💾 Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== МОДАЛКА ПРОФИЛЯ ===== -->
+<div class="modal" id="profileModal">
+    <div class="modal-content">
+        <h2>👤 Редактировать профиль</h2>
+        <input type="text" id="editUsername" placeholder="Никнейм">
+        <textarea id="editBio" placeholder="О себе" rows="3"></textarea>
+        <input type="text" id="editTelegram" placeholder="Telegram">
+        <input type="text" id="editDiscord" placeholder="Discord">
+        <input type="text" id="editVK" placeholder="VK">
+        <div class="modal-actions">
+            <button class="btn-cancel" id="closeProfileModalBtn">Отмена</button>
+            <button class="btn-submit" id="saveProfileBtn">💾 Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== МОДАЛКА СОЗДАНИЯ СДЕЛКИ ===== -->
+<div class="modal" id="dealModal">
+    <div class="modal-content">
+        <h2>💼 Новая сделка</h2>
+        <p style="color:#8888aa;font-size:13px;margin-bottom:10px;">Купить аудиторию у студии</p>
+        <input type="hidden" id="dealPostId">
+        <input type="hidden" id="dealSellerId">
+        <input type="hidden" id="dealBuyerId">
+        <input type="number" id="dealAmount" placeholder="Сумма (в монетах)" step="0.01">
+        <textarea id="dealDesc" placeholder="Описание сделки..."></textarea>
+        <div class="modal-actions">
+            <button class="btn-cancel" id="closeDealModalBtn">Отмена</button>
+            <button class="btn-submit" id="submitDealBtn">💰 Отправить заявку</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== МОДАЛКА "О НАС" ===== -->
+<div class="modal" id="aboutModal">
+    <div class="modal-content">
+        <div style="text-align:center;">
+            <div style="font-size:40px;margin-bottom:8px;">🚀</div>
+            <h2 style="color:#e94560;">LinkUp Org</h2>
+            <p style="color:#88aaff;font-size:14px;">Биржа аудитории · Поиск команды</p>
+            <p style="color:#bbbbdd;font-size:13px;line-height:1.6;margin:10px 0;text-align:left;">
+                <strong>LinkUp Org</strong> — платформа для студий и инди-разработчиков. 
+                Находите аудиторию, собирайте команды и развивайте проекты вместе!
+            </p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0;text-align:left;">
+                <div style="background:#0a0a0f;padding:8px 10px;border-radius:8px;font-size:12px;color:#ddd;">📡 Поиск аудитории</div>
+                <div style="background:#0a0a0f;padding:8px 10px;border-radius:8px;font-size:12px;color:#ddd;">👥 Поиск команды</div>
+                <div style="background:#0a0a0f;padding:8px 10px;border-radius:8px;font-size:12px;color:#ddd;">💬 Общение</div>
+                <div style="background:#0a0a0f;padding:8px 10px;border-radius:8px;font-size:12px;color:#ddd;">💼 Биржа</div>
+            </div>
+            <p style="color:#8888aa;font-size:12px;border-top:1px solid #2a2a4a;padding-top:10px;">
+                📧 support@linkup.org<br>
+                📱 @linkup_org
+            </p>
+            <div style="color:#444;font-size:10px;margin-top:6px;">v2.0.0 · © 2026 LinkUp Org</div>
+            <div class="modal-actions" style="margin-top:10px;">
+                <button class="btn-cancel" onclick="closeAboutModal()">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== ФУТЕР ===== -->
+<div class="footer">
+    <div class="org-name">LinkUp <span>Org</span></div>
+    <div class="org-tagline">Биржа аудитории · Поиск команды</div>
+    <div class="links">
+        <a onclick="openAboutModal()">ℹ️ О нас</a>
+        <a onclick="showToast('📧 support@linkup.org')">📧 Поддержка</a>
+        <a onclick="showToast('📱 @linkup_org')">📱 Telegram</a>
+    </div>
+    <div class="copyright">© 2026 <span>LinkUp Org</span> — Все права защищены</div>
+</div>
+
+<script>
+    // ============================================================
+    // 1. НАСТРОЙКА SUPABASE
+    // ============================================================
+    const SUPABASE_URL = 'https://aipmaetzkvumyjvujlhh.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpcG1hZXR6a3Z1bXlqdnVqbGhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5NzI5MzcsImV4cCI6MjEwMjU0ODkzN30.i7exiS5FH5eprOJomtu5rWf_qpeo56E0ejOiL7N4YsI';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // ============================================================
+    // 2. ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ
+    // ============================================================
+    let currentUser = null;
+    let currentProfile = null;
+    let allPosts = [];
+    let allDeals = [];
+    let currentTab = 'feed';
+    let openComments = {};
+    let viewingUserId = null;
+    let isSearchMode = false;
+
+    // DOM
+    const authBlock = document.getElementById('authBlock');
+    const mainApp = document.getElementById('mainApp');
+    const feed = document.getElementById('feed');
+    const dealsPage = document.getElementById('dealsPage');
+    const profilePage = document.getElementById('profilePage');
+    const userProfileView = document.getElementById('userProfileView');
+    const userProfileContent = document.getElementById('userProfileContent');
+    const tabsContainer = document.getElementById('tabsContainer');
+    const emailInput = document.getElementById('emailInput');
+    const passInput = document.getElementById('passInput');
+    const loginBtn = document.getElementById('loginBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const authStatus = document.getElementById('authStatus');
+    const myUsername = document.getElementById('myUsername');
+    const myAvatar = document.getElementById('myAvatar');
+    const myKarma = document.getElementById('myKarma');
+    const myBalance = document.getElementById('myBalance');
+    const searchInput = document.getElementById('searchInput');
+
+    // Модалки
+    const modal = document.getElementById('createModal');
+    const openModalBtn = document.getElementById('openModalBtn');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const submitPostBtn = document.getElementById('submitPostBtn');
+
+    const editModal = document.getElementById('editModal');
+    const closeEditModalBtn = document.getElementById('closeEditModalBtn');
+    const saveEditPostBtn = document.getElementById('saveEditPostBtn');
+    const editPostId = document.getElementById('editPostId');
+    const editPostTitle = document.getElementById('editPostTitle');
+    const editPostDesc = document.getElementById('editPostDesc');
+    const editPostTags = document.getElementById('editPostTags');
+    const editPostLink = document.getElementById('editPostLink');
+
+    const profileModal = document.getElementById('profileModal');
+    const closeProfileModalBtn = document.getElementById('closeProfileModalBtn');
+    const saveProfileBtn = document.getElementById('saveProfileBtn');
+    const editUsername = document.getElementById('editUsername');
+    const editBio = document.getElementById('editBio');
+    const editTelegram = document.getElementById('editTelegram');
+    const editDiscord = document.getElementById('editDiscord');
+    const editVK = document.getElementById('editVK');
+
+    const dealModal = document.getElementById('dealModal');
+    const closeDealModalBtn = document.getElementById('closeDealModalBtn');
+    const submitDealBtn = document.getElementById('submitDealBtn');
+    const dealAmount = document.getElementById('dealAmount');
+    const dealDesc = document.getElementById('dealDesc');
+    const dealPostId = document.getElementById('dealPostId');
+    const dealSellerId = document.getElementById('dealSellerId');
+    const dealBuyerId = document.getElementById('dealBuyerId');
+
+    const aboutModal = document.getElementById('aboutModal');
+
+    const notifBtn = document.getElementById('notifBtn');
+    const notifDropdown = document.getElementById('notifDropdown');
+    const notifBadge = document.getElementById('notifBadge');
+
+    const toast = document.getElementById('toast');
+    let toastTimeout;
+
+    // ============================================================
+    // 3. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+    // ============================================================
+    function showToast(message, isError = false) {
+        toast.textContent = message;
+        toast.className = 'toast' + (isError ? ' error' : '');
+        toast.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => { toast.classList.remove('show'); }, 3000);
+    }
+
+    function timeAgo(dateStr) {
+        const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
+        if (diff < 60) return 'только что';
+        if (diff < 3600) return Math.floor(diff / 60) + 'м назад';
+        if (diff < 86400) return Math.floor(diff / 3600) + 'ч назад';
+        if (diff < 604800) return Math.floor(diff / 86400) + 'д назад';
+        return new Date(dateStr).toLocaleDateString();
+    }
+
+    // ============================================================
+    // 4. АВТОРИЗАЦИЯ
+    // ============================================================
+    async function signIn(email, password) {
+        try {
+            let { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error && error.message.includes('Invalid login credentials')) {
+                const { data: signUpData, error: signUpError } = await supabaseClient.auth.signUp({ email, password });
+                if (signUpError) throw signUpError;
+                data = signUpData;
+                showToast('✅ Регистрация успешна!');
+                await new Promise(r => setTimeout(r, 1500));
+            } else if (error) throw error;
+            currentUser = data.user;
+            await loadProfile();
+            showMainApp();
+            showToast('✅ Добро пожаловать!');
+        } catch (e) {
+            authStatus.textContent = '❌ ' + e.message;
+            showToast('❌ ' + e.message, true);
+            console.error('Auth error:', e);
+        }
+    }
+
+    async function loadProfile() {
+        if (!currentUser) return;
+        const { data, error } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).single();
+        if (error && error.code === 'PGRST116') {
+            const username = currentUser.email.split('@')[0] + '_' + Math.floor(Math.random() * 1000);
+            await supabaseClient.from('profiles').insert({ 
+                id: currentUser.id, 
+                username: username, 
+                bio: 'Новый пользователь LinkUp', 
+                role: 'user', 
+                karma: 0, 
+                balance: 0,
+                followers_count: 0,
+                following_count: 0
+            });
+            return loadProfile();
+        } else if (error) { console.error('Ошибка загрузки профиля:', error); return; }
+        currentProfile = data;
+        updateProfileUI();
+        loadNotifications();
+    }
+
+    function updateProfileUI() {
+        if (!currentProfile) return;
+        myUsername.textContent = currentProfile.username || 'Без имени';
+        myAvatar.textContent = currentProfile.username ? currentProfile.username[0].toUpperCase() : '👤';
+        myKarma.textContent = currentProfile.karma || 0;
+        myBalance.textContent = currentProfile.balance || 0;
+        
+        document.getElementById('profileAvatar').textContent = currentProfile.username ? currentProfile.username[0].toUpperCase() : '👤';
+        document.getElementById('profileName').textContent = currentProfile.username || 'Без имени';
+        document.getElementById('profileBio').textContent = currentProfile.bio || 'Нет описания';
+        document.getElementById('profileKarma').textContent = currentProfile.karma || 0;
+        document.getElementById('profileBalance').textContent = currentProfile.balance || 0;
+        document.getElementById('profileFollowers').textContent = currentProfile.followers_count || 0;
+        document.getElementById('profileFollowing').textContent = currentProfile.following_count || 0;
+        document.getElementById('profileTelegram').textContent = currentProfile.messenger_telegram || '—';
+        document.getElementById('profileDiscord').textContent = currentProfile.messenger_discord || '—';
+        document.getElementById('profileVK').textContent = currentProfile.messenger_vk || '—';
+        countUserPosts();
+    }
+
+    async function countUserPosts() {
+        if (!currentUser) return;
+        const { count } = await supabaseClient.from('posts').select('*', { count: 'exact', head: true }).eq('author_id', currentUser.id).eq('status', 'active');
+        document.getElementById('profilePostsCount').textContent = count || 0;
+    }
+
+    function showMainApp() { authBlock.style.display = 'none'; mainApp.style.display = 'block'; loadPosts(); }
+    function showAuth() { authBlock.style.display = 'block'; mainApp.style.display = 'none'; }
+
+    logoutBtn.addEventListener('click', async () => {
+        await supabaseClient.auth.signOut();
+        currentUser = null; currentProfile = null;
+        showAuth();
+        showToast('👋 Вы вышли');
+    });
+
+    loginBtn.addEventListener('click', () => {
+        const email = emailInput.value.trim();
+        const pass = passInput.value.trim();
+        if (!email || !pass) { authStatus.textContent = '⚠️ Заполни поля'; return; }
+        if (pass.length < 6) { authStatus.textContent = '⚠️ Пароль >= 6 символов'; return; }
+        signIn(email, pass);
+    });
+
+    // ============================================================
+    // 5. ТАБЫ
+    // ============================================================
+    function switchTab(tab) {
+        if (viewingUserId) { closeUserProfile(); return; }
+        currentTab = tab;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        feed.style.display = 'none';
+        dealsPage.style.display = 'none';
+        profilePage.style.display = 'none';
+        if (tab === 'feed') {
+            document.getElementById('tabFeed').classList.add('active');
+            feed.style.display = 'block';
+            loadPosts();
+        } else if (tab === 'deals') {
+            document.getElementById('tabDeals').classList.add('active');
+            dealsPage.style.display = 'block';
+            loadDeals();
+        } else if (tab === 'profile') {
+            document.getElementById('tabProfile').classList.add('active');
+            profilePage.style.display = 'block';
+        }
+    }
+
+    // ============================================================
+    // 6. ПОИСК
+    // ============================================================
+    async function searchPosts() {
+        const query = searchInput.value.trim();
+        if (!query) { isSearchMode = false; loadPosts(); return; }
+        isSearchMode = true;
+        feed.innerHTML = '<div class="loading">🔍 Поиск...</div>';
+        const { data, error } = await supabaseClient.rpc('search_posts', { search_query: query });
+        if (error) { showToast('❌ Ошибка поиска', true); console.error(error); return; }
+        renderPosts(data || []);
+    }
+
+    // ============================================================
+    // 7. ПОСТЫ
+    // ============================================================
+    async function loadPosts() {
+        if (isSearchMode) { isSearchMode = false; searchInput.value = ''; }
+        feed.innerHTML = '<div class="loading">📡 Загрузка...</div>';
+        const { data, error } = await supabaseClient
+            .from('posts')
+            .select('*, profiles:author_id (id, username, avatar_url, bio, followers_count)')
+            .eq('status', 'active')
+            .order('created_at', { ascending: false })
+            .limit(50);
+        if (error) { feed.innerHTML = `<div style="color:#e94560;text-align:center;padding:20px;">❌ ${error.message}</div>`; return; }
+        allPosts = data || [];
+        renderPosts(allPosts);
+    }
+
+    function renderPosts(posts) {
+        if (!posts || posts.length === 0) {
+            feed.innerHTML = `<div style="text-align:center;padding:30px;color:#8888aa;"><div style="font-size:40px;">🌊</div><p>Нет постов</p></div>`;
+            return;
+        }
+        let html = '';
+        for (const post of posts) {
+            const author = post.profiles || { id: null, username: 'Аноним', avatar_url: null, followers_count: 0 };
+            const avatarLetter = author.username ? author.username[0].toUpperCase() : '?';
+            const avatarHTML = author.avatar_url ? `<img src="${author.avatar_url}">` : avatarLetter;
+            const tags = post.tags || [];
+            const tagsHTML = tags.map(t => `<span class="tag">#${t}</span>`).join('');
+            const isLiked = currentUser ? checkLikedSync(post.id) : false;
+            const isFollowing = currentUser ? checkFollowingSync(author.id) : false;
+            const isOwn = currentUser && author.id === currentUser.id;
+
+            html += `
+                <div class="post-card" data-id="${post.id}">
+                    <div class="post-header">
+                        <div class="avatar" onclick="viewUserProfile('${author.id}')">${avatarHTML}</div>
+                        <div>
+                            <div class="post-user" onclick="viewUserProfile('${author.id}')">${author.username} <small>• ${timeAgo(post.created_at)}</small></div>
+                            <div style="font-size:10px;color:#666;">👥 ${author.followers_count || 0} подписчиков</div>
+                        </div>
+                        <div class="post-actions-top">
+                            ${!isOwn ? `<button class="btn-follow ${isFollowing ? 'following' : ''}" onclick="toggleFollow('${author.id}', this)">${isFollowing ? '✓' : '+'}</button>` : ''}
+                            ${isOwn ? `<button onclick="editPost(${post.id})">✏️</button><button onclick="deletePost(${post.id})">🗑️</button>` : ''}
+                        </div>
+                    </div>
+                    <div class="post-title">${post.title}</div>
+                    <div class="post-desc">${post.description || 'Без описания'}</div>
+                    <div class="post-tags">${tagsHTML}</div>
+                    <div class="post-footer">
+                        <div class="post-actions">
+                            <button class="btn-like ${isLiked ? 'liked' : ''}" onclick="toggleLike(${post.id}, this)">❤️ <span>${post.likes || 0}</span></button>
+                            <button class="btn-comment-toggle" onclick="toggleComments(${post.id})">💬 <span>0</span></button>
+                            ${!isOwn ? `<button class="btn-deal" onclick="openDealModal(${post.id}, '${author.id}')">💰 Купить аудиторию</button>` : ''}
+                        </div>
+                        ${post.messenger_link ? `<a href="${post.messenger_link}" target="_blank" class="btn-contact">💬 Написать</a>` : ''}
+                    </div>
+                    <div class="comments-section" id="comments-${post.id}" style="display:none;">
+                        <div class="comments-list" id="comments-list-${post.id}"><div style="color:#666;text-align:center;padding:6px;">Загрузка...</div></div>
+                        <div class="comment-input-area">
+                            <input type="text" id="comment-input-${post.id}" placeholder="Комментарий..." onkeydown="if(event.key==='Enter') addComment(${post.id})">
+                            <button onclick="addComment(${post.id})">→</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        feed.innerHTML = html;
+    }
+
+    // ============================================================
+    // 8. ЛАЙКИ
+    // ============================================================
+    let likedCache = {};
+    function checkLikedSync(postId) { if (!currentUser) return false; return likedCache[postId] || false; }
+
+    async function toggleLike(postId, btn) {
+        if (!currentUser) { showToast('❌ Войдите', true); return; }
+        const isLiked = btn.classList.contains('liked');
+        const span = btn.querySelector('span');
+        const currentLikes = parseInt(span.textContent);
+        if (isLiked) {
+            await supabaseClient.from('likes').delete().eq('user_id', currentUser.id).eq('post_id', postId);
+            btn.classList.remove('liked');
+            span.textContent = currentLikes - 1;
+            await supabaseClient.rpc('decrement_likes', { post_id: postId });
+            likedCache[postId] = false;
+        } else {
+            await supabaseClient.from('likes').insert({ user_id: currentUser.id, post_id: postId });
+            btn.classList.add('liked');
+            span.textContent = currentLikes + 1;
+            await supabaseClient.rpc('increment_likes', { post_id: postId });
+            likedCache[postId] = true;
+        }
+    }
+
+    // ============================================================
+    // 9. ПОДПИСКИ
+    // ============================================================
+    let followCache = {};
+    function checkFollowingSync(userId) { if (!currentUser) return false; return followCache[userId] || false; }
+
+    async function toggleFollow(userId, btn) {
+        if (!currentUser) { showToast('❌ Войдите', true); return; }
+        if (userId === currentUser.id) { showToast('❌ Нельзя подписаться на себя', true); return; }
+        const isFollowing = btn.classList.contains('following');
+        if (isFollowing) {
+            await supabaseClient.from('follows').delete().eq('follower_id', currentUser.id).eq('following_id', userId);
+            btn.classList.remove('following');
+            btn.textContent = '+';
+            followCache[userId] = false;
+            showToast('✅ Отписались');
+            await loadProfile();
+        } else {
+            await supabaseClient.from('follows').insert({ follower_id: currentUser.id, following_id: userId });
+            btn.classList.add('following');
+            btn.textContent = '✓';
+            followCache[userId] = true;
+            showToast('✅ Подписались');
+            await loadProfile();
+        }
+        // Обновляем профиль пользователя (если открыт)
+        if (viewingUserId) {
+            viewUserProfile(viewingUserId);
+        }
+    }
+
+    // ============================================================
+    // 10. КОММЕНТАРИИ
+    // ============================================================
+    async function toggleComments(postId) {
+        const section = document.getElementById(`comments-${postId}`);
+        if (section.style.display === 'none') { section.style.display = 'block'; await loadComments(postId); }
+        else { section.style.display = 'none'; }
+    }
+
+    async function loadComments(postId) {
+        const list = document.getElementById(`comments-list-${postId}`);
+        list.innerHTML = '<div style="color:#666;text-align:center;padding:6px;">Загрузка...</div>';
+        const { data, error } = await supabaseClient
+            .from('comments')
+            .select('*, profiles:author_id (id, username, avatar_url)')
+            .eq('post_id', postId)
+            .order('created_at', { ascending: true });
+        if (error) { list.innerHTML = `<div style="color:#e94560;">❌ ${error.message}</div>`; return; }
+        if (!data || data.length === 0) { list.innerHTML = '<div style="color:#666;text-align:center;padding:6px;">Нет комментариев</div>'; return; }
+        let html = '';
+        for (const c of data) {
+            const author = c.profiles || { id: null, username: 'Аноним' };
+            const avatarLetter = author.username ? author.username[0].toUpperCase() : '?';
+            html += `
+                <div class="comment-item">
+                    <div class="avatar small" onclick="viewUserProfile('${author.id}')">${avatarLetter}</div>
+                    <div class="comment-content">
+                        <div class="comment-author" onclick="viewUserProfile('${author.id}')">${author.username} <span class="comment-time">${timeAgo(c.created_at)}</span></div>
+                        <div class="comment-text">${c.content}</div>
+                    </div>
+                </div>
+            `;
+        }
+        list.innerHTML = html;
+        const countBtn = document.querySelector(`.post-card[data-id="${postId}"] .btn-comment-toggle span`);
+        if (countBtn) countBtn.textContent = data.length || 0;
+    }
+
+    async function addComment(postId) {
+        const input = document.getElementById(`comment-input-${postId}`);
+        const content = input.value.trim();
+        if (!content) { showToast('❌ Напишите комментарий', true); return; }
+        if (!currentUser) { showToast('❌ Войдите', true); return; }
+        const { error } = await supabaseClient.from('comments').insert({ post_id: postId, author_id: currentUser.id, content: content });
+        if (error) { showToast('❌ ' + error.message, true); } else { input.value = ''; await loadComments(postId); showToast('✅ Комментарий добавлен'); }
+    }
+
+    // ============================================================
+    // 11. РЕДАКТИРОВАНИЕ/УДАЛЕНИЕ ПОСТОВ
+    // ============================================================
+    function editPost(postId) {
+        const post = allPosts.find(p => p.id === postId);
+        if (!post) return;
+        editPostId.value = postId;
+        editPostTitle.value = post.title || '';
+        editPostDesc.value = post.description || '';
+        editPostTags.value = (post.tags || []).join(', ');
+        editPostLink.value = post.messenger_link || '';
+        editModal.classList.add('active');
+    }
+
+    closeEditModalBtn.addEventListener('click', () => { editModal.classList.remove('active'); });
+
+    saveEditPostBtn.addEventListener('click', async () => {
+        const id = parseInt(editPostId.value);
+        const title = editPostTitle.value.trim();
+        const description = editPostDesc.value.trim();
+        const tagsRaw = editPostTags.value.trim();
+        const link = editPostLink.value.trim();
+        if (!title) { showToast('❌ Введите заголовок', true); return; }
+        const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(t => t) : [];
+        const { error } = await supabaseClient.from('posts').update({
+            title, description, tags, messenger_link: link || null, updated_at: new Date().toISOString()
+        }).eq('id', id).eq('author_id', currentUser.id);
+        if (error) { showToast('❌ ' + error.message, true); } else { editModal.classList.remove('active'); showToast('✅ Пост обновлён'); loadPosts(); }
+    });
+
+    async function deletePost(postId) {
+        if (!confirm('Удалить пост?')) return;
+        const { error } = await supabaseClient.from('posts').update({ status: 'archived' }).eq('id', postId).eq('author_id', currentUser.id);
+        if (error) { showToast('❌ ' + error.message, true); } else { showToast('🗑️ Пост удалён'); loadPosts(); }
+    }
+
+    // ============================================================
+    // 12. БИРЖА (СДЕЛКИ)
+    // ============================================================
+    function openDealModal(postId, sellerId) {
+        if (!currentUser) { showToast('❌ Войдите', true); return; }
+        if (sellerId === currentUser.id) { showToast('❌ Это ваш пост', true); return; }
+        dealPostId.value = postId;
+        dealSellerId.value = sellerId;
+        dealBuyerId.value = currentUser.id;
+        dealAmount.value = '';
+        dealDesc.value = '';
+        dealModal.classList.add('active');
+    }
+
+    closeDealModalBtn.addEventListener('click', () => { dealModal.classList.remove('active'); });
+
+    submitDealBtn.addEventListener('click', async () => {
+        const amount = parseFloat(dealAmount.value);
+        const description = dealDesc.value.trim();
+        const postId = parseInt(dealPostId.value);
+        const sellerId = dealSellerId.value;
+        if (!amount || amount <= 0) { showToast('❌ Введите сумму', true); return; }
+        if (amount > (currentProfile?.balance || 0)) { showToast('❌ Недостаточно монет', true); return; }
+        const { error } = await supabaseClient.from('deals').insert({
+            seller_id: sellerId,
+            buyer_id: currentUser.id,
+            post_id: postId,
+            amount: amount,
+            description: description || 'Покупка аудитории',
+            status: 'pending'
+        });
+        if (error) { showToast('❌ ' + error.message, true); } else {
+            dealModal.classList.remove('active');
+            showToast('✅ Заявка отправлена!');
+            loadDeals();
+        }
+    });
+
+    async function loadDeals() {
+        if (!currentUser) return;
+        dealsPage.innerHTML = '<div class="loading">💼 Загрузка...</div>';
+        const { data, error } = await supabaseClient
+            .from('deals')
+            .select('*, seller:profiles!deals_seller_id_fkey (id, username), buyer:profiles!deals_buyer_id_fkey (id, username)')
+            .or(`seller_id.eq.${currentUser.id},buyer_id.eq.${currentUser.id}`)
+            .order('created_at', { ascending: false });
+        if (error) { dealsPage.innerHTML = `<div style="color:#e94560;">❌ ${error.message}</div>`; return; }
+        allDeals = data || [];
+        renderDeals(allDeals);
+    }
+
+    function renderDeals(deals) {
+        if (!deals || deals.length === 0) {
+            dealsPage.innerHTML = `<div style="text-align:center;padding:30px;color:#8888aa;"><div style="font-size:40px;">💼</div><p>Нет сделок</p></div>`;
+            return;
+        }
+        let html = '';
+        for (const deal of deals) {
+            const seller = deal.seller || { username: 'Удалён' };
+            const buyer = deal.buyer || { username: 'Удалён' };
+            const isSeller = currentUser && deal.seller_id === currentUser.id;
+            const statusMap = {
+                pending: '⏳ Ожидает',
+                accepted: '✅ Принята',
+                completed: '🎉 Завершена',
+                cancelled: '❌ Отменена',
+                disputed: '⚖️ Спор'
+            };
+            const statusClass = deal.status || 'pending';
+            html += `
+                <div class="deal-card">
+                    <div class="deal-header">
+                        <span class="deal-price">💰 ${deal.amount} монет</span>
+                        <span class="deal-status ${statusClass}">${statusMap[statusClass] || statusClass}</span>
+                    </div>
+                    <div class="deal-desc">${deal.description || 'Без описания'}</div>
+                    <div class="deal-meta">
+                        ${isSeller ? '📤 Продавец: ' + seller.username : '📥 Покупатель: ' + buyer.username} · ${timeAgo(deal.created_at)}
+                        ${deal.status === 'pending' && isSeller ? ` <button class="btn-deal" style="font-size:10px;padding:2px 10px;" onclick="updateDealStatus(${deal.id}, 'accepted')">✅ Принять</button> <button class="btn-deal" style="font-size:10px;padding:2px 10px;background:#e94560;color:white;" onclick="updateDealStatus(${deal.id}, 'cancelled')">❌ Отклонить</button>` : ''}
+                        ${deal.status === 'accepted' ? ` <button class="btn-deal" style="font-size:10px;padding:2px 10px;background:#4ecdc4;color:#0a0a0f;" onclick="updateDealStatus(${deal.id}, 'completed')">✅ Завершить</button>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+        dealsPage.innerHTML = html;
+    }
+
+    async function updateDealStatus(dealId, status) {
+        const { error } = await supabaseClient.from('deals').update({ status: status, completed_at: status === 'completed' ? new Date().toISOString() : null }).eq('id', dealId);
+        if (error) { showToast('❌ ' + error.message, true); } else { showToast('✅ Статус обновлён'); loadDeals(); }
+    }
+
+    // ============================================================
+    // 13. УВЕДОМЛЕНИЯ
+    // ============================================================
+    let notifOpen = false;
+
+    async function loadNotifications() {
+        if (!currentUser) return;
+        const { data, error } = await supabaseClient
+            .from('notifications')
+            .select('*')
+            .eq('user_id', currentUser.id)
+            .order('created_at', { ascending: false })
+            .limit(20);
+        if (error) { console.error('Ошибка уведомлений:', error); return; }
+        const unreadCount = (data || []).filter(n => !n.is_read).length;
+        if (unreadCount > 0) { notifBadge.textContent = unreadCount; notifBadge.classList.add('show'); } else { notifBadge.classList.remove('show'); }
+        renderNotifications(data || []);
+    }
+
+    function renderNotifications(notifs) {
+        if (!notifs || notifs.length === 0) {
+            notifDropdown.innerHTML = '<div class="notif-empty">🔕 Нет уведомлений</div>';
+            return;
+        }
+        let html = '';
+        for (const n of notifs) {
+            html += `
+                <div class="notif-item ${n.is_read ? '' : 'unread'}" onclick="markNotifRead(${n.id})">
+                    ${n.content}
+                    <div class="notif-time">${timeAgo(n.created_at)}</div>
+                </div>
+            `;
+        }
+        notifDropdown.innerHTML = html;
+    }
+
+    function toggleNotifications() {
+        notifOpen = !notifOpen;
+        notifDropdown.classList.toggle('show', notifOpen);
+        if (notifOpen) loadNotifications();
+    }
+
+    async function markNotifRead(notifId) {
+        await supabaseClient.from('notifications').update({ is_read: true }).eq('id', notifId);
+        loadNotifications();
+        const badge = notifBadge;
+        const current = parseInt(badge.textContent) || 0;
+        if (current > 1) { badge.textContent = current - 1; } else { badge.classList.remove('show'); }
+    }
+
+    // Закрытие уведомлений по клику вне
+    document.addEventListener('click', (e) => {
+        if (notifOpen && !e.target.closest('.notification-btn') && !e.target.closest('.notif-dropdown')) {
+            notifOpen = false;
+            notifDropdown.classList.remove('show');
+        }
+    });
+
+    // ============================================================
+    // 14. ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ (просмотр)
+    // ============================================================
+    async function viewUserProfile(userId) {
+        if (!userId) return;
+        viewingUserId = userId;
+        document.getElementById('tabsContainer').style.display = 'none';
+        feed.style.display = 'none';
+        dealsPage.style.display = 'none';
+        profilePage.style.display = 'none';
+        userProfileView.style.display = 'block';
+        userProfileContent.innerHTML = '<div class="loading">📡 Загрузка...</div>';
+
+        try {
+            const { data: profileData, error: profileError } = await supabaseClient.from('profiles').select('*').eq('id', userId).single();
+            if (profileError) throw profileError;
+            const { data: postsData, error: postsError } = await supabaseClient.from('posts').select('*').eq('author_id', userId).eq('status', 'active').order('created_at', { ascending: false });
+            if (postsError) throw postsError;
+            renderUserProfile(profileData, postsData || []);
+        } catch (error) {
+            userProfileContent.innerHTML = `<div style="color:#e94560;text-align:center;padding:20px;">❌ ${error.message}</div>`;
+        }
+    }
+
+    function renderUserProfile(profile, posts) {
+        const avatarLetter = profile.username ? profile.username[0].toUpperCase() : '?';
+        let messengersHTML = '';
+        if (profile.messenger_telegram) messengersHTML += `Telegram: <span>@${profile.messenger_telegram}</span><br>`;
+        if (profile.messenger_discord) messengersHTML += `Discord: <span>${profile.messenger_discord}</span><br>`;
+        if (profile.messenger_vk) messengersHTML += `VK: <span>${profile.messenger_vk}</span><br>`;
+        if (!messengersHTML) messengersHTML = '<span style="color:#666;">Не указаны</span>';
+
+        let contactLink = null;
+        if (profile.messenger_telegram) contactLink = `https://t.me/${profile.messenger_telegram}`;
+        else if (profile.messenger_vk) contactLink = `https://vk.com/${profile.messenger_vk}`;
+
+        let postsHTML = '';
+        if (posts && posts.length > 0) {
+            for (const p of posts) {
+                const tags = p.tags || [];
+                const tagsHTML = tags.map(t => `<span class="tag">#${t}</span>`).join(' ');
+                postsHTML += `<div class="user-post-item"><div class="title">${p.title}</div>${p.description ? `<div class="desc">${p.description}</div>` : ''}<div style="margin-top:3px;">${tagsHTML}</div><div class="meta">❤️ ${p.likes || 0} · ${timeAgo(p.created_at)}</div></div>`;
+            }
+        } else { postsHTML = '<span style="color:#666;font-size:12px;">Нет постов</span>'; }
+
+        const isFollowing = currentUser ? checkFollowingSync(profile.id) : false;
+        const isOwn = currentUser && profile.id === currentUser.id;
+
+        userProfileContent.innerHTML = `
+            <div class="big-avatar">${avatarLetter}</div>
+            <h2>${profile.username || 'Без имени'}</h2>
+            <p class="bio">${profile.bio || 'Нет описания'}</p>
+            <div class="stat">
+                <div class="stat-item"><div class="value">${profile.karma || 0}</div><div class="label">⭐ Карма</div></div>
+                <div class="stat-item"><div class="value">${profile.balance || 0}</div><div class="label">💰 Монет</div></div>
+                <div class="stat-item"><div class="value">${posts ? posts.length : 0}</div><div class="label">📝 Постов</div></div>
+                <div class="stat-item"><div class="value">${profile.followers_count || 0}</div><div class="label">👥 Подписчики</div></div>
+                <div class="stat-item"><div class="value">${profile.following_count || 0}</div><div class="label">📌 Подписки</div></div>
+            </div>
+            ${!isOwn ? (contactLink ? `<a href="${contactLink}" target="_blank" class="contact-btn">💬 Написать</a>` : `<div style="text-align:center;color:#666;margin-top:6px;">🔒 Нет способа связи</div>`) : ''}
+            ${!isOwn ? `<button class="contact-btn" style="background:${isFollowing ? '#4ecdc4' : '#2a2a4a'};margin-top:6px;" onclick="toggleFollow('${profile.id}', this)">${isFollowing ? '✅ Подписан' : '➕ Подписаться'}</button>` : ''}
+            <div class="messengers"><h3>📱 Мессенджеры</h3>${messengersHTML}</div>
+            <div class="user-posts"><h3>📝 Посты</h3>${postsHTML}</div>
+        `;
+    }
+
+    function closeUserProfile() {
+        viewingUserId = null;
+        userProfileView.style.display = 'none';
+        document.getElementById('tabsContainer').style.display = 'flex';
+        switchTab(currentTab);
+    }
+
+    // ============================================================
+    // 15. МОДАЛКИ
+    // ============================================================
+    openModalBtn.addEventListener('click', () => {
+        if (!currentUser) { showToast('❌ Войдите', true); return; }
+        modal.classList.add('active');
+    });
+
+    closeModalBtn.addEventListener('click', () => {
+        modal.classList.remove('active');
+        document.getElementById('postTitle').value = '';
+        document.getElementById('postDesc').value = '';
+        document.getElementById('postTags').value = '';
+        document.getElementById('postLink').value = '';
+    });
+
+    submitPostBtn.addEventListener('click', async () => {
+        const title = document.getElementById('postTitle').value.trim();
+        const description = document.getElementById('postDesc').value.trim();
+        const tagsRaw = document.getElementById('postTags').value.trim();
+        const link = document.getElementById('postLink').value.trim();
+        if (!title) { showToast('❌ Введите заголовок', true); return; }
+        const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(t => t) : [];
+        const { error } = await supabaseClient.from('posts').insert({ author_id: currentUser.id, title, description, tags, messenger_link: link || null, status: 'active' });
+        if (error) { showToast('❌ ' + error.message, true); } else { closeModalBtn.click(); loadPosts(); showToast('✅ Пост создан'); }
+    });
+
+    function openProfileModal() {
+        if (!currentProfile) return;
+        editUsername.value = currentProfile.username || '';
+        editBio.value = currentProfile.bio || '';
+        editTelegram.value = currentProfile.messenger_telegram || '';
+        editDiscord.value = currentProfile.messenger_discord || '';
+        editVK.value = currentProfile.messenger_vk || '';
+        profileModal.classList.add('active');
+    }
+
+    closeProfileModalBtn.addEventListener('click', () => { profileModal.classList.remove('active'); });
+
+    saveProfileBtn.addEventListener('click', async () => {
+        const username = editUsername.value.trim();
+        const bio = editBio.value.trim();
+        const telegram = editTelegram.value.trim();
+        const discord = editDiscord.value.trim();
+        const vk = editVK.value.trim();
+        if (!username) { showToast('❌ Введите никнейм', true); return; }
+        const { error } = await supabaseClient.from('profiles').update({ 
+            username, 
+            bio: bio || 'Нет описания', 
+            messenger_telegram: telegram || null, 
+            messenger_discord: discord || null, 
+            messenger_vk: vk || null 
+        }).eq('id', currentUser.id);
+        if (error) { showToast('❌ ' + error.message, true); } else { 
+            profileModal.classList.remove('active'); 
+            await loadProfile(); 
+            showToast('✅ Профиль обновлён'); 
+        }
+    });
+
+    function openAboutModal() { aboutModal.classList.add('active'); }
+    function closeAboutModal() { aboutModal.classList.remove('active'); }
+    aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) closeAboutModal(); });
+
+    // ============================================================
+    // 16. ЗАПУСК
+    // ============================================================
+    (async function init() {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session) { currentUser = session.user; await loadProfile(); showMainApp(); }
+        else { showAuth(); }
+    })();
+
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_IN' && session) { currentUser = session.user; loadProfile(); showMainApp(); }
+        if (event === 'SIGNED_OUT') { currentUser = null; currentProfile = null; showAuth(); }
+    });
+
+    console.log('🚀 LinkUp Org v2.1 запущен!');
+</script>
+
+</body>
+</html>
